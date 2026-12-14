@@ -13,6 +13,8 @@ use axum::{
 use futures::{SinkExt, StreamExt};
 use serde::Deserialize;
 use tracing::*;
+
+use crate::logger;
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -129,7 +131,10 @@ async fn websocket_connection(socket: WebSocket, addr: SocketAddr) {
     while let Some(Ok(message)) = receiver.next().await {
         match message {
             ws::Message::Text(text) => {
-                trace!("WS client received from {identifier}: {text}");
+                trace!(
+                    "WS client received from {identifier}: {}",
+                    logger::safe_log_preview(&text, 200)
+                );
             }
             ws::Message::Close(frame) => {
                 debug!("WS client {identifier} disconnected: {frame:?}");
@@ -193,7 +198,10 @@ async fn parameters_websocket_connection(socket: WebSocket, addr: SocketAddr) {
     while let Some(Ok(message)) = receiver.next().await {
         match message {
             ws::Message::Text(text) => {
-                trace!("WS client received from {identifier}: {text}");
+                trace!(
+                    "WS client received from {identifier}: {}",
+                    logger::safe_log_preview(&text, 200)
+                );
             }
             ws::Message::Close(frame) => {
                 debug!("WS client {identifier} disconnected: {frame:?}");

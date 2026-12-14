@@ -11,6 +11,8 @@ use futures::{SinkExt, StreamExt};
 use lazy_static::lazy_static;
 use tokio::sync::{RwLock, broadcast, mpsc};
 use tracing::*;
+
+use crate::logger;
 use uuid::Uuid;
 
 lazy_static! {
@@ -69,7 +71,10 @@ async fn websocket_connection(socket: WebSocket, addr: SocketAddr) {
     while let Some(Ok(message)) = receiver.next().await {
         match message {
             ws::Message::Text(text) => {
-                trace!("WS client received from {identifier}: {text}");
+                trace!(
+                    "WS client received from {identifier}: {}",
+                    logger::safe_log_preview(&text, 200)
+                );
                 if let Err(error) = state.message_tx.send(text.to_string()) {
                     error!("Failed to send message to main loop: {error:?}");
                 }

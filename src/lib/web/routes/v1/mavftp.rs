@@ -11,6 +11,7 @@ use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use tracing::*;
 
 use crate::drivers::rest::mavftp;
+use crate::logger;
 
 const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 const MAX_SYNC_DOWNLOAD_BYTES: usize = 1024 * 1024;
@@ -104,7 +105,9 @@ async fn list_directory(
 ) -> Response {
     debug!(
         "FTP list_directory: sysid={} compid={} path={}",
-        target.system_id, target.component_id, query.path
+        target.system_id,
+        target.component_id,
+        logger::safe_log_preview(&query.path, 200)
     );
     match mavftp::list_directory(target.system_id, target.component_id, &query.path).await {
         Ok(entries) => Json(entries).into_response(),
@@ -116,7 +119,9 @@ async fn list_directory(
 async fn download_file(Path(target): Path<TargetPath>, Query(query): Query<PathQuery>) -> Response {
     debug!(
         "FTP download: sysid={} compid={} path={}",
-        target.system_id, target.component_id, query.path
+        target.system_id,
+        target.component_id,
+        logger::safe_log_preview(&query.path, 200)
     );
     match mavftp::read_file(
         target.system_id,
@@ -152,7 +157,10 @@ async fn download_start(
 ) -> Response {
     debug!(
         "FTP download_start: sysid={} compid={} path={} size={}",
-        target.system_id, target.component_id, query.path, query.size
+        target.system_id,
+        target.component_id,
+        logger::safe_log_preview(&query.path, 200),
+        query.size
     );
     let download_id = mavftp::start_download(
         target.system_id,
@@ -215,7 +223,7 @@ async fn upload_file(
         "FTP upload: sysid={} compid={} path={} size={}",
         target.system_id,
         target.component_id,
-        query.path,
+        logger::safe_log_preview(&query.path, 200),
         body.len(),
     );
     match mavftp::write_file(target.system_id, target.component_id, &query.path, &body).await {
@@ -228,7 +236,9 @@ async fn upload_file(
 async fn remove_file(Path(target): Path<TargetPath>, Query(query): Query<PathQuery>) -> Response {
     debug!(
         "FTP remove_file: sysid={} compid={} path={}",
-        target.system_id, target.component_id, query.path
+        target.system_id,
+        target.component_id,
+        logger::safe_log_preview(&query.path, 200)
     );
     match mavftp::remove_file(target.system_id, target.component_id, &query.path).await {
         Ok(()) => StatusCode::OK.into_response(),
@@ -240,7 +250,9 @@ async fn remove_file(Path(target): Path<TargetPath>, Query(query): Query<PathQue
 async fn mkdir(Path(target): Path<TargetPath>, Query(query): Query<PathQuery>) -> Response {
     debug!(
         "FTP mkdir: sysid={} compid={} path={}",
-        target.system_id, target.component_id, query.path
+        target.system_id,
+        target.component_id,
+        logger::safe_log_preview(&query.path, 200)
     );
     match mavftp::create_directory(target.system_id, target.component_id, &query.path).await {
         Ok(()) => StatusCode::OK.into_response(),
@@ -252,7 +264,9 @@ async fn mkdir(Path(target): Path<TargetPath>, Query(query): Query<PathQuery>) -
 async fn rmdir(Path(target): Path<TargetPath>, Query(query): Query<PathQuery>) -> Response {
     debug!(
         "FTP rmdir: sysid={} compid={} path={}",
-        target.system_id, target.component_id, query.path
+        target.system_id,
+        target.component_id,
+        logger::safe_log_preview(&query.path, 200)
     );
     match mavftp::remove_directory(target.system_id, target.component_id, &query.path).await {
         Ok(()) => StatusCode::OK.into_response(),
@@ -264,7 +278,10 @@ async fn rmdir(Path(target): Path<TargetPath>, Query(query): Query<PathQuery>) -
 async fn rename(Path(target): Path<TargetPath>, Query(query): Query<RenameQuery>) -> Response {
     debug!(
         "FTP rename: sysid={} compid={} from={} to={}",
-        target.system_id, target.component_id, query.from, query.to
+        target.system_id,
+        target.component_id,
+        logger::safe_log_preview(&query.from, 200),
+        logger::safe_log_preview(&query.to, 200)
     );
     match mavftp::rename(
         target.system_id,
@@ -302,7 +319,9 @@ async fn truncate(Path(target): Path<TargetPath>, Query(query): Query<TruncateQu
 async fn crc32(Path(target): Path<TargetPath>, Query(query): Query<PathQuery>) -> Response {
     debug!(
         "FTP crc32: sysid={} compid={} path={}",
-        target.system_id, target.component_id, query.path
+        target.system_id,
+        target.component_id,
+        logger::safe_log_preview(&query.path, 200)
     );
     match mavftp::calc_crc32(target.system_id, target.component_id, &query.path).await {
         Ok(crc32) => Json(Crc32Response { crc32 }).into_response(),

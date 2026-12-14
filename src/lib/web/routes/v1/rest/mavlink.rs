@@ -9,6 +9,8 @@ use axum::{
 use serde::Deserialize;
 use tracing::*;
 
+use crate::logger;
+
 use crate::mavlink_json::{MAVLinkJSON, MAVLinkJSONHeader};
 
 pub(crate) async fn mavlink(path: Option<Path<String>>) -> impl IntoResponse {
@@ -30,7 +32,11 @@ pub(crate) async fn post_mavlink(
         return (StatusCode::BAD_REQUEST, format!("{{ error: \"{error}\" }}")).into_response();
     }
 
-    debug!("Got message from: {address:?}, {message}");
+    debug!(
+        "Got message from: {address:?}, {} bytes: {}",
+        message.len(),
+        logger::safe_log_preview(&message, 200)
+    );
     if let Err(error) = websocket::send(message) {
         error!("Failed to send message to main loop: {error:?}");
     }

@@ -187,3 +187,49 @@ fn custom_rolling_appender<P: AsRef<std::path::Path>>(
         .build(dir)
         .expect("failed to initialize rolling file appender")
 }
+
+/// Format data that came from outside (a POST body, a WebSocket frame, a query string) so it can be logged on a
+/// single line.
+///
+/// `Display` passes LF and CR through, so a client can forge log lines — and `tracing-subscriber` does not escape
+/// them either. `Debug` escapes the control characters, and the result is truncated by chars so a large payload
+/// does not flood the log. See #241.
+pub fn safe_log_preview(value: &str, max_chars: usize) -> String {
+    if value.chars().count() <= max_chars {
+        return format!("{value:?}");
+    }
+    let truncated: String = value.chars().take(max_chars).collect();
+    format!("{:?}…", truncated)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_log_preview;
+
+    #[test]
+    fn escapes_line_breaks_and_control_characters() {
+        assert_eq!(safe_log_preview("a\nb", 100), "\"a\\nb\"");
+        assert_eq!(safe_log_preview("a\rb", 100), "\"a\\rb\"");
+        assert_eq!(safe_log_preview("a\u{1b}[31mb", 100), "\"a\\u{1b}[31mb\"");
+    }
+
+    #[test]
+    fn truncates_on_a_char_boundary() {
+        // Multi-byte characters must not be split.
+        assert_eq!(safe_log_preview("ñáéí", 2), "\"ñá\"…");
+        assert_eq!(safe_log_preview("hola", 10), "\"hola\"");
+    }
+
+    #[test]
+    fn a_huge_payload_stays_small() {
+        let preview = safe_log_preview(&"x".repeat(10_000), 200);
+        assert!(preview.len() < 220, "preview was {} bytes", preview.len());
+    }
+
+    #[test]
+    fn a_forged_line_cannot_escape() {
+        // What an attacker would send to fake a log entry.
+        let forged = "ok\n2026-01-01 ERROR authentication failed";
+        assert!(!safe_log_preview(forged, 500).contains('\n'));
+    }
+}
